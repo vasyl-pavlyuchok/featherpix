@@ -142,7 +142,8 @@ public final class VideoEngine: @unchecked Sendable {
         // Working files live in one hidden folder next to the result, removed as a whole: AVAssetWriter's
         // network optimisation leaves ".sb-…" side files that a per-file cleanup missed (2.0–2.1.1).
         let work = out.deletingLastPathComponent().appendingPathComponent(".featherpix-\(UUID().uuidString)", isDirectory: true)
-        defer { try? fm.removeItem(at: work) }
+        WorkDirs.add(work)
+        defer { try? fm.removeItem(at: work); WorkDirs.remove(work) }
         func temp(_ ext: String) -> URL { work.appendingPathComponent("\(UUID().uuidString).\(ext)") }
         func cancelledResult() -> VideoResult { VideoResult(input: input, output: nil, poster: nil, kind: .cancelled, info: "", htmlSnippet: nil) }
         do {
@@ -496,5 +497,19 @@ final class OutputBox: @unchecked Sendable {
         var parts = pending.components(separatedBy: "\n")
         pending = parts.removeLast()
         return parts
+    }
+}
+
+/// Every hidden working folder in use, so a quit or a Ctrl-C can remove them (a `defer` does not run then).
+public enum WorkDirs {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var dirs: Set<URL> = []
+    static func add(_ u: URL) { lock.lock(); dirs.insert(u); lock.unlock() }
+    static func remove(_ u: URL) { lock.lock(); dirs.remove(u); lock.unlock() }
+    /// Stops every ffmpeg first (so nothing is still writing), then removes the folders.
+    public static func cleanUpNow() {
+        VideoEngine.stopAll()
+        lock.lock(); let all = dirs; dirs.removeAll(); lock.unlock()
+        for d in all { try? FileManager.default.removeItem(at: d) }
     }
 }

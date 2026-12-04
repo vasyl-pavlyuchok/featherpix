@@ -27,6 +27,17 @@ def write(name, seconds, amp, ch=2, rate=44100):
     w.writeframes(bytes(frames)); w.close()
 write("talk.wav", 8, 0.05)
 write("hush.wav", 3, 0.00001)
+write("blip.wav", 0.2, 0.3)
+# Stereo with the right channel dead (a lavalier on one side): voice must still reach −16 LUFS once mono.
+random.seed(2)
+w = wave.open(f"{d}/oneside.wav", "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100)
+fr = bytearray()
+for n in range(8 * 44100):
+    t = n / 44100
+    s = 0.05 * (0.5 + 0.5 * math.sin(2 * math.pi * 3 * t)) * math.sin(2 * math.pi * 220 * t)
+    fr += struct.pack("<hh", int(s * 32767), 0)
+w.writeframes(bytes(fr)); w.close()
+write("long.wav", 300, 0.05, ch=1)
 PY
 afconvert -f m4af -d aac -b 192000 "$WORK/talk.wav" "$WORK/talk.m4a"
 afconvert -f flac -d flac "$WORK/talk.wav" "$WORK/song.flac"
@@ -74,6 +85,38 @@ echo "• max → FLAC: lossless, level untouched"
 decodes "$WORK/talk-max.flac" flac
 grep -q "original level\|volumen original" "$WORK/f.log" || fail "max normalised without being asked"
 near "$(lufs "$WORK/talk-max.flac" flac)" "$(lufs "$WORK/talk.wav" wav)" 0.5 "flac changed the level"
+
+echo "• voice from a one-sided stereo recording still lands on −16 LUFS (every format)"
+for f in mp3 opus flac; do
+  "$CLI" audio -p voice -f $f --keep-larger -o "$WORK/one" "$WORK/oneside.wav" >/dev/null || fail "oneside $f failed"
+done
+near "$(lufs "$WORK/one/oneside-voice.mp3" mp3)" -16 1.5 "one-sided mp3"
+near "$(lufs "$WORK/one/oneside-voice.opus" ogg)" -16 1.5 "one-sided opus"
+near "$(lufs "$WORK/one/oneside-voice.flac" flac)" -16 1.5 "one-sided flac"
+
+echo "• a clip too short to measure says so (not 'silence')"
+"$CLI" audio -p voice --keep-larger "$WORK/blip.wav" | tee "$WORK/blip.log"
+grep -q "too short to measure\|demasiado corto para medir" "$WORK/blip.log" || fail "short clip mislabelled"
+
+echo "• AAC result decodes completely"
+afconvert -f WAVE -d LEI16 "$WORK/song-music.m4a" "$WORK/aac-check.wav" || fail "aac does not decode"
+
+echo "• a folder is accepted by the CLI (one level, audio only)"
+mkdir -p "$WORK/folder"; cp "$WORK/talk.wav" "$WORK/talk.m4a" "$WORK/folder/"; cp "$WORK/clip.mp4" "$WORK/folder/"
+"$CLI" audio --keep-larger -o "$WORK/fout" "$WORK/folder" | tee "$WORK/folder.log"
+[ -s "$WORK/fout/talk-voice.mp3" ] && [ -s "$WORK/fout/talk-voice (2).mp3" ] || fail "folder inputs not converted"
+[ ! -e "$WORK/fout/clip-voice.mp3" ] || fail "folder pulled in a video"
+
+echo "• killed mid-way (SIGTERM, Ctrl-C): no working files left"
+for sig in TERM INT; do
+  "$CLI" audio -p music -f flac --keep-larger -o "$WORK/kill" "$WORK/long.wav" >/dev/null 2>&1 &
+  pid=$!
+  for _ in $(seq 1 100); do ls -A "$WORK/kill" 2>/dev/null | grep -q '^\.featherpix-' && break; sleep 0.05; done
+  kill -$sig $pid; wait $pid 2>/dev/null || true
+  sleep 0.5
+  ls -A "$WORK/kill" 2>/dev/null | grep -q '^\.featherpix-' && fail "SIG$sig left working files"
+  pgrep -f "featherpix-audio-smoke.*/kill/" >/dev/null && fail "SIG$sig left ffmpeg running"
+done
 
 echo "• the audio track of a video"
 "$CLI" audio -p voice -f mp3 --keep-larger "$WORK/clip.mp4" | tee "$WORK/vid.log"

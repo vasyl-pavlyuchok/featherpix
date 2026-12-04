@@ -46,6 +46,16 @@ Files are written next to the originals; a folder is mirrored into "<folder> (Fe
 Originals are never modified. Exit code 1 if any image failed.
 """
 
+// Ctrl-C, kill or a closed terminal: stop ffmpeg and remove the hidden working folders before leaving.
+var signalSources: [DispatchSourceSignal] = []
+for sig in [SIGINT, SIGTERM, SIGHUP] {
+    signal(sig, SIG_IGN)
+    let src = DispatchSource.makeSignalSource(signal: sig, queue: .global())
+    src.setEventHandler { WorkDirs.cleanUpNow(); exit(128 + sig) }
+    src.resume()
+    signalSources.append(src)
+}
+
 var o = Options()
 var qualitySet = false
 var inputs: [URL] = []
@@ -231,7 +241,18 @@ func runAudio(_ argv: [String]) -> Never {
             files.append(URL(fileURLWithPath: x))
         }
     }
-    let ins = files.filter { isAudioInput($0) && FileManager.default.fileExists(atPath: $0.path) }
+    // A folder gives the audio files inside it (one level), like the app; videos in a folder are left to `video`.
+    let fm = FileManager.default
+    var expanded: [URL] = []
+    for f in files {
+        var isDir: ObjCBool = false
+        if fm.fileExists(atPath: f.path, isDirectory: &isDir), isDir.boolValue {
+            let items = (try? fm.contentsOfDirectory(at: f, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+            expanded += items.filter(isAudioFile).sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        } else { expanded.append(f) }
+    }
+    files = expanded
+    let ins = files.filter { isAudioInput($0) && fm.fileExists(atPath: $0.path) }
     for f in files where !ins.contains(f) { warn("skip: \(f.lastPathComponent): not a supported audio or video file") }
     if ins.isEmpty { die("no supported audio files found") }
     var failed = 0

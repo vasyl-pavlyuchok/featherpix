@@ -134,7 +134,8 @@ public final class AudioEngine: @unchecked Sendable {
         // Every working file lives in one hidden folder next to the result (same disk, so the final move is instant),
         // removed as a whole: macOS's AAC writer leaves its own ".sb-…" side files that a per-file cleanup would miss.
         let work = out.deletingLastPathComponent().appendingPathComponent(".featherpix-\(UUID().uuidString)", isDirectory: true)
-        defer { try? fm.removeItem(at: work) }
+        WorkDirs.add(work)
+        defer { try? fm.removeItem(at: work); WorkDirs.remove(work) }
         func temp(_ ext: String) -> URL { work.appendingPathComponent("\(UUID().uuidString).\(ext)") }
         let cancelled = AudioResult(input: input, output: nil, kind: .cancelled, info: "")
         do {
@@ -144,17 +145,25 @@ public final class AudioEngine: @unchecked Sendable {
             let src = try decode(input, to: wav) { progress($0 * 0.35) }
             if isCancelled { return cancelled }
 
+            // Downmix FIRST, then measure: a stereo file with one dead side loses ~6 dB when folded to mono,
+            // so measuring the stereo and folding afterwards would miss the target (verifier, 4-dic-2026).
+            let channels = o.preset.mono ? 1 : min(2, max(1, src.channels))
+            let layout = "aformat=channel_layouts=\(channels == 1 ? "mono" : "stereo")"
+
             // 2 · measure loudness (35 … 55 %)
             var loud: Loudness? = nil
             var levelNote = L10.levelKept
             if o.effectiveNormalize {
-                loud = try measure(wav, target: o.target, duration: src.duration) { progress(0.35 + $0 * 0.2) }
-                if isCancelled { return cancelled }
-                levelNote = loud == nil ? L10.silentNotNormalized : String(format: "%.0f LUFS", o.target).replacingOccurrences(of: "-", with: "−")
+                if src.duration < 0.5 {
+                    levelNote = L10.tooShort   // EBU R128 needs 400 ms blocks: nothing to measure
+                } else {
+                    loud = try measure(wav, layout: layout, target: o.target, duration: src.duration) { progress(0.35 + $0 * 0.2) }
+                    if isCancelled { return cancelled }
+                    levelNote = loud == nil ? L10.silentNotNormalized : String(format: "%.0f LUFS", o.target).replacingOccurrences(of: "-", with: "−")
+                }
             }
 
             // 3 · filter + encode (55 … 100 %)
-            let channels = o.preset.mono ? 1 : min(2, max(1, src.channels))
             let rate: Int = {
                 switch o.format {
                 case .opus: return 48_000
@@ -163,7 +172,7 @@ public final class AudioEngine: @unchecked Sendable {
                 }
             }()
             let kbps = o.bitrateKbps(channels: channels)
-            var filters: [String] = []
+            var filters: [String] = [layout]
             if let l = loud { filters.append(l.secondPass(target: o.target)) }
             filters.append("aresample=\(rate)")
             let tmp = temp(o.format.fileExtension)
@@ -310,10 +319,10 @@ public final class AudioEngine: @unchecked Sendable {
     }
 
     /// First pass. nil when the audio is (almost) silent: there is nothing to bring up.
-    private func measure(_ wav: URL, target: Double, duration: Double, progress: @escaping (Double) -> Void) throws -> Loudness? {
+    private func measure(_ wav: URL, layout: String, target: Double, duration: Double, progress: @escaping (Double) -> Void) throws -> Loudness? {
         let args = ["-nostdin", "-hide_banner", "-loglevel", "info", "-protocol_whitelist", "file,pipe",
                     "-f", "wav", "-i", "file:" + wav.path, "-map", "0:a:0", "-vn",
-                    "-af", "loudnorm=I=\(target):TP=-1.5:LRA=11:print_format=json",
+                    "-af", "\(layout),loudnorm=I=\(target):TP=-1.5:LRA=11:print_format=json",
                     "-progress", "pipe:1", "-nostats", "-f", "null", "-"]
         let err = try ff.runFFmpeg(args, timeout: duration * 10 + 300) { line in
             if line.hasPrefix("out_time_us="), let us = Double(line.dropFirst(12)), duration > 0 {
@@ -371,8 +380,17 @@ public final class AudioEngine: @unchecked Sendable {
                               "-f", mux, "-i", "file:" + url.path, "-c:a", "pcm_s16le", "-f", "null", "-"],
                              timeout: 600, onLine: { _ in })
         } else {
+            // AAC: macOS decodes the whole file once, like ffmpeg does for the other formats.
             let a = AVURLAsset(url: url)
-            guard !a.tracks(withMediaType: .audio).isEmpty, a.duration.seconds > 0 else { throw EncodeError("the result is not playable audio") }
+            guard let t = a.tracks(withMediaType: .audio).first, a.duration.seconds > 0,
+                  let r = try? AVAssetReader(asset: a) else { throw EncodeError("the result is not playable audio") }
+            let ro = AVAssetReaderTrackOutput(track: t, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM])
+            guard r.canAdd(ro) else { throw EncodeError("the result is not playable audio") }
+            r.add(ro)
+            guard r.startReading() else { throw EncodeError("the result is not playable audio") }
+            var frames = 0
+            while let b = ro.copyNextSampleBuffer() { frames += CMSampleBufferGetNumSamples(b) }
+            guard r.status == .completed, frames > 0 else { throw EncodeError("the result does not decode completely") }
         }
     }
 }
@@ -382,6 +400,7 @@ enum L10 {
     static let es = (ProcessInfo.processInfo.environment["FEATHERPIX_LANG"] ?? Locale.preferredLanguages.first ?? "en").hasPrefix("es")
     static var levelKept: String { es ? "volumen original" : "original level" }
     static var silentNotNormalized: String { es ? "casi silencio: sin normalizar" : "near silence: not normalised" }
+    static var tooShort: String { es ? "demasiado corto para medir el volumen" : "too short to measure loudness" }
     static var lossless: String { es ? "sin pérdida" : "lossless" }
     static var stereo: String { es ? "estéreo" : "stereo" }
 }

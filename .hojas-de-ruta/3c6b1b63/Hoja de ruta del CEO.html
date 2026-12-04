@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hoja de ruta · sesión nueva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una columna. Arriba «ahora» (un solo paso), luego la cola en orden de ejecución, luego lo que espera y lo hecho. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --fg:#17202b; --muted:#5b6675; --line:#dfe3ea;
+  --accent:#2f5bd3; --accent-soft:#e7edfb;
+  --ok:#1f7a4d; --ok-soft:#e3f3ea; --run:#a35d00; --run-soft:#fbefdc; --wait:#5b6675; --wait-soft:#eceff3; --stop:#b3261e; --stop-soft:#fbe5e3;
+  --code-bg:#eef1f6;
+  --display:"Fraunces", Georgia, serif; --body:"IBM Plex Sans", system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161d; --surface:#18202a; --fg:#e6ebf2; --muted:#9aa6b6; --line:#2a3542;
+  --accent:#8aa8ff; --accent-soft:#1f2b45;
+  --ok:#5cc792; --ok-soft:#173326; --run:#f0b25a; --run-soft:#3a2a12; --wait:#9aa6b6; --wait-soft:#222b36; --stop:#ff8a80; --stop-soft:#3d1c1a;
+  --code-bg:#0f141a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#11161d; --surface:#18202a; --fg:#e6ebf2; --muted:#9aa6b6; --line:#2a3542;
+  --accent:#8aa8ff; --accent-soft:#1f2b45;
+  --ok:#5cc792; --ok-soft:#173326; --run:#f0b25a; --run-soft:#3a2a12; --wait:#9aa6b6; --wait-soft:#222b36; --stop:#ff8a80; --stop-soft:#3d1c1a;
+  --code-bg:#0f141a; color-scheme:dark }
+:root[data-theme="tb"]{
+  /* Tech Booster — tokens del Design System (techbooster.io): negro #010004, verde #00e676, Geist */
+  --bg:#010004; --surface:#0c0c15; --fg:#ffffff; --muted:#a8a8a8; --line:rgba(255,255,255,.08);
+  --accent:#00e676; --accent-soft:rgba(0,230,118,.07);
+  --ok:#00e676; --ok-soft:rgba(0,230,118,.12); --run:#f59e0b; --run-soft:rgba(245,158,11,.09); --wait:#a8a8a8; --wait-soft:rgba(255,255,255,.05); --stop:#ef4444; --stop-soft:rgba(239,68,68,.12);
+  --code-bg:#010004;
+  --display:"Geist", system-ui, sans-serif; --body:"Geist", system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, Menlo, monospace;
+  color-scheme:dark }
+[data-theme="tb"] body{background-color:var(--bg);background-image:radial-gradient(rgba(255,255,255,.055) 1px,transparent 1.2px);background-size:24px 24px;background-attachment:fixed}
+[data-theme="tb"] h1{font-weight:500;letter-spacing:-.03em}
+[data-theme="tb"] h2{font-weight:500;letter-spacing:-.015em}
+[data-theme="tb"] .eyebrow{font-family:var(--mono);letter-spacing:.14em;font-weight:500}
+[data-theme="tb"] .cs.next{background:rgba(0,230,118,.055)}
+[data-theme="tb"] .now{border:1px solid rgba(0,230,118,.18)}
+[data-theme="tb"] .cc code,[data-theme="tb"] .cmd code{border-color:rgba(255,255,255,.1)}
+[data-theme="tb"] .cc button{background:transparent;border-color:rgba(0,230,118,.35);color:var(--accent)}
+[data-theme="tb"] .cc button:hover{background:rgba(0,230,118,.08)}
+html{transition:background-color .42s cubic-bezier(.22,1,.36,1)}
+
+/* Selector de tema — mismo patrón que el selector ES/EN de techbooster.io */
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tema{position:relative;display:inline-flex;align-items:center;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--wait-soft);flex:none}
+.tema button{position:relative;z-index:1;appearance:none;border:0;background:transparent;cursor:pointer;padding:5px 12px;border-radius:999px;font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1;color:var(--muted);transition:color .22s cubic-bezier(.22,1,.36,1);white-space:nowrap}
+.tema button[aria-checked="true"]{color:var(--surface)}
+.tema button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tema .pill-t{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:999px;background:var(--fg);transition:transform .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1)}
+[data-theme="tb"] .tema{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+[data-theme="tb"] .tema .pill-t{background:#00e676;box-shadow:0 0 18px rgba(0,230,118,.25)}
+[data-theme="tb"] .tema button{color:rgba(255,255,255,.4)}
+[data-theme="tb"] .tema button[aria-checked="true"]{color:#010004}
+@media (prefers-reduced-motion:reduce){.tema .pill-t,.tema button,html{transition:none}}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;padding:0 16px;margin:0}
+.wrap{max-width:860px;margin:0 auto;padding-block:28px 56px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,4vw,34px);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 10px;text-wrap:balance}
+.meta{color:var(--muted);font-size:13px}
+.progress{display:flex;flex-direction:column;gap:6px}
+.bar{height:8px;border-radius:999px;background:var(--wait-soft);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--ok);border-radius:999px}
+.now{background:var(--accent-soft);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.now p{margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ok{color:var(--ok);background:var(--ok-soft)} .run{color:var(--run);background:var(--run-soft)}
+.wait{color:var(--wait);background:var(--wait-soft)} .stop{color:var(--stop);background:var(--stop-soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.cols > section{min-width:0}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.item{display:flex;flex-direction:column;gap:4px}
+.title{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between}
+.small{font-size:13px;color:var(--muted);margin:0}
+.when{font-family:var(--mono);font-size:12px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.92em}
+ol.cmds{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.cs{display:grid;grid-template-columns:26px 1fr auto;gap:4px 10px;align-items:center;padding:7px 12px;border-top:1px solid var(--line);font-size:14px}
+.cs:first-child{border-top:0}
+.cn{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.ct{min-width:0}.cnote{color:var(--muted);font-size:12.5px}
+.cc{grid-column:2/4;display:flex;gap:6px;min-width:0}
+.cc code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-family:var(--mono);font-size:12.5px}
+.cc button{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:6px;padding:0 10px;cursor:pointer}
+.cs.done{opacity:.45;padding-block:4px;font-size:13px}.cs.done .ct{text-decoration:line-through}
+.cs.mine{color:var(--muted);padding-block:4px;font-size:13px}
+.cs.you{background:var(--surface)}
+.cs.next{background:var(--run-soft)}
+.cs .grp{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px}
+/* Subpasos de una sesión hija (SY174): N.1, N.2… con sangría bajo el paso N */
+.cs.sub{grid-template-columns:34px 1fr auto;padding:5px 12px 5px 44px;font-size:13.5px;border-top-style:dashed}
+.cs.sub .cn{font-size:11.5px}
+
+/* Reloj de paso — data-ini (ISO UTC) · data-est (min) · data-fin (ISO UTC, si ya terminó) */
+.reloj{display:block;margin-top:8px;max-width:440px}
+.reloj .rl{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.reloj .rl svg{flex:none;width:12px;height:12px;opacity:.7}
+.reloj .rl b{color:var(--fg);font-weight:600}
+.reloj .sep{width:3px;height:3px;border-radius:50%;background:var(--line);flex:none}
+.reloj .fin-h{margin-left:auto}
+.reloj .hilo{display:block;position:relative;height:3px;margin-top:7px;border-radius:2px;background:var(--line);overflow:hidden}
+.reloj .hilo i{display:block;position:absolute;inset:0 auto 0 0;min-width:6px;border-radius:2px;background:var(--run);transition:width .8s ease}
+.reloj.pasado .hilo i{background:var(--stop)}
+.reloj.fin .hilo i{background:var(--ok)}
+.reloj .d{font-weight:600;padding:2px 7px;border-radius:999px;line-height:1.2}
+.reloj .d.menos{color:var(--ok);background:var(--ok-soft)}
+.reloj .d.mas{color:var(--stop);background:var(--stop-soft)}
+.reloj .d.igual{color:var(--muted);background:var(--wait-soft)}
+.cs.done .reloj,.cs.done .reloj *{text-decoration:none}
+@media (max-width:520px){.reloj .fin-h{display:none}}
+
+/* v2 · títulos discretos y filas tipo lista en todas las secciones */
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:2px 0 8px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"";width:6px;height:6px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(-45deg);transition:transform .2s;flex:none;margin:0 3px 0 2px}
+details.sec[open]>summary::before{transform:rotate(45deg)}
+.sh{font-family:var(--display);font-weight:600;font-size:15px}
+.cs.f{grid-template-columns:26px 1fr auto}
+.cs.f .when{white-space:nowrap}
+.cs.ok-row .cn{color:var(--ok)}
+@media (max-width:520px){.cs.f{grid-template-columns:26px 1fr}.cs.f .when{grid-column:2}}
+
+/* v3 · filas hechas compactas */
+.cs.dn{cursor:pointer}
+.cs.dn .c{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cs.dn .det{display:none;color:var(--muted);font-size:12.5px;margin-top:4px;line-height:1.45}
+.cs.dn.abierto .det{display:block}
+.cs.dn.abierto{opacity:.85}
+.cs.dn.done .ct{text-decoration:none}
+.cs.dn .c{text-decoration:line-through}
+.cs.dn.abierto .c{-webkit-line-clamp:unset}
+.cs.dn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cs.dn .cn{color:var(--ok)}
+/* interlineado más compacto */
+body{line-height:1.4}
+.cs{padding-block:5px}.cs.done{padding-block:4px}
+.ct{line-height:1.35}
+.now p{line-height:1.45}
+/* tb-pasos:css */ .cs.retirado{opacity:.45}.cs.retirado .ct{color:var(--muted)}.off{color:var(--wait);background:var(--wait-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="toprow"><span class="eyebrow">Tech Booster · sesión líder del Mac</span><div class="tema" role="radiogroup" aria-label="Aspecto de la hoja"><span class="pill-t" aria-hidden="true"></span><button type="button" role="radio" data-t="light" aria-checked="true">Claro</button><button type="button" role="radio" data-t="tb" aria-checked="false">Tech Booster</button></div></div>
+    <h1>Hoja de ruta del CEO</h1>
+    <span class="meta">Última actualización: <strong>18:15</strong> · sesión nueva, sin tarea</span>
+    <!-- tb-pasos:barra --><div class="progress"><div class="bar"><span style="width:33%"></span></div><span class="meta">1 de 3 tareas de esta sesión hechas</span></div><!-- /tb-pasos:barra -->
+  </header>
+
+  <section class="now">
+    <p><strong>Ahora:</strong> <!-- tb-pasos:ahora -->2 · Verificación de cierre de la pestaña Audio.<!-- /tb-pasos:ahora --></p>
+  </section>
+
+  <section>
+    <h2>Lo que queda, en orden</h2>
+<ol class="cmds">
+<!-- tb-pasos:inicio huella=49383863b4dadb68 -->
+<li class="cs f dn done" tabindex="0" role="button" aria-expanded="false"><span class="cn">1</span><span class="ct"><span class="c">Decidir alcance de la pestaña Audio de FeatherPix</span></span><span class="pill ok">Hecho</span></li>
+<li class="cs mine"><span class="cn">2</span><span class="ct">Verificación de cierre de la pestaña Audio<span class="reloj" data-ini="2026-12-04T17:15:44Z" data-est="15"></span></span><span class="pill run">Lo llevo yo</span></li>
+<li class="cs you"><span class="cn">3</span><span class="ct">Unir a main y publicar la v2.2</span><span class="pill wait">Tuyo</span></li>
+<!-- tb-pasos:fin -->
+<!-- Pastillas: «Lo llevo yo» (pill run), «Tuyo» / «Tras el N» (pill wait), «Hecho» (pill ok).
+     Paso que ejecuta una SESIÓN HIJA (SY171 v2): píldora corta <span class="pill run">Sesión hija</span>;
+     el nombre va en .grp: <span class="grp">en «<título de la sesión en el panel>» · <detalle></span>;
+     y su <span class="reloj" data-ini="<UTC ISO>" data-est="<min>"></span> dentro de .ct, como todo paso abierto.
+     Sus pasos (SY174) van justo debajo, como SUBPASOS con sangría, numerados N.1, N.2…, sin reloj propio:
+     <li class="cs sub"><span class="cn">13.1</span><span class="ct">Título del subpaso</span><span class="pill run">En curso</span></li>
+     (los que aún no empezó: <span class="pill wait">Pendiente</span>)
+     y al cumplirse: <li class="cs sub done"><span class="cn">13.1</span><span class="ct">…</span><span class="pill ok">Hecho</span></li> -->
+</ol>
+  </section>
+
+    <section>
+    <details class="sec"><summary><span class="sh">Próximas fechas</span> <span class="small">(pulsa para ver)</span></summary>
+    <ol class="cmds">
+</ol></div></details>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var code=btn.previousElementSibling, txt=code.textContent;
+    var done=function(){btn.textContent='Copiado';setTimeout(function(){btn.textContent='Copiar'},1500)};
+    var sel=function(){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Seleccionado'};
+    try{navigator.clipboard.writeText(txt).then(done,sel)}catch(e){sel()}
+  });
+});
+
+(function(){
+  var ICO='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5" stroke-linecap="round"/></svg>';
+  var SEP='<span class="sep"></span>';
+  function hm(d){return d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})}
+  function dur(m){m=Math.round(Math.abs(m));if(m<60)return m+' min';var h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' min':'')}
+  function pinta(el){
+    var ini=new Date(el.dataset.ini), est=+el.dataset.est, fin=el.dataset.fin?new Date(el.dataset.fin):null;
+    if(isNaN(ini)||!est)return;
+    var ahora=fin||new Date(), lleva=Math.max(0,(ahora-ini)/60000), dif=lleva-est, pct=Math.min(100,lleva/est*100), t;
+    if(fin){
+      var cls=Math.abs(dif)<2?'igual':(dif>0?'mas':'menos');
+      var txt=cls=='igual'?'a tiempo':(dif>0?'+'+dur(dif):'−'+dur(dif));
+      el.className='reloj fin';
+      t=ICO+'<span>estimado <b>'+dur(est)+'</b></span>'+SEP+'<span>real <b>'+dur(lleva)+'</b></span><span class="d '+cls+'">'+txt+'</span>';
+      pct=100;
+    }else if(dif>0){
+      el.className='reloj vivo pasado';
+      t=ICO+'<span>desde <b>'+hm(ini)+'</b></span>'+SEP+'<span><b>'+dur(lleva)+'</b> de ~'+dur(est)+'</span><span class="d mas">+'+dur(dif)+'</span>';
+      pct=100;
+    }else{
+      el.className='reloj vivo';
+      t=ICO+'<span>desde <b>'+hm(ini)+'</b></span>'+SEP+'<span><b>'+dur(lleva)+'</b> de ~'+dur(est)+'</span><span class="fin-h">acaba ~<b>'+hm(new Date(ini.getTime()+est*60000))+'</b></span>';
+    }
+    el.setAttribute('title',fin?'Estimado frente a real':'Estimado; se actualiza solo');
+    el.innerHTML='<span class="rl">'+t+'</span><span class="hilo"><i style="width:'+pct.toFixed(1)+'%"></i></span>';
+  }
+  function todo(){document.querySelectorAll('.reloj').forEach(pinta)}
+  todo(); setInterval(todo,30000);
+})();
+
+(function(){
+  var raiz=document.documentElement, grupo=document.querySelector('.tema'); if(!grupo)return;
+  var pill=grupo.querySelector('.pill-t'), bots=[].slice.call(grupo.querySelectorAll('button'));
+  function guardado(){try{return localStorage.getItem('hoja-tema')}catch(e){return null}}
+  function mueve(b,sin){ if(sin)pill.style.transition='none';
+    pill.style.width=b.offsetWidth+'px'; pill.style.transform='translateX('+b.offsetLeft+'px)';
+    if(sin){pill.offsetWidth;pill.style.transition=''} }
+  function pon(t,sin){ raiz.setAttribute('data-theme',t==='tb'?'tb':'light');
+    bots.forEach(function(b){b.setAttribute('aria-checked',String(b.dataset.t===t));b.tabIndex=b.dataset.t===t?0:-1});
+    mueve(bots.filter(function(b){return b.dataset.t===t})[0]||bots[0],sin);
+    try{localStorage.setItem('hoja-tema',t)}catch(e){} }
+  bots.forEach(function(b,i){
+    b.addEventListener('click',function(){pon(b.dataset.t)});
+    b.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var n=bots[(i+(e.key==='ArrowRight'?1:bots.length-1))%bots.length];pon(n.dataset.t);n.focus()} });
+  });
+  pon(guardado()==='tb'?'tb':'light',true);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){mueve(grupo.querySelector('[aria-checked="true"]'),true)});
+  window.addEventListener('resize',function(){mueve(grupo.querySelector('[aria-checked="true"]'),true)});
+})();
+</script>
+
+<script>
+document.querySelectorAll('.cs.dn').forEach(function(r){
+  function t(){var a=r.classList.toggle('abierto');r.setAttribute('aria-expanded',String(a))}
+  r.addEventListener('click',t);
+  r.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}});
+});
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.post(name: .featherpixOpen, object: urls)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-    func applicationWillTerminate(_ notification: Notification) { VideoEngine.stopAll() }   // also the Audio tab's ffmpeg
+    func applicationWillTerminate(_ notification: Notification) { WorkDirs.cleanUpNow() }   // stops ffmpeg, removes working folders
 }
 
 struct Row: Identifiable {
