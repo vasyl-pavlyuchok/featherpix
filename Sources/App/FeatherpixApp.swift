@@ -38,11 +38,11 @@ struct FeatherpixApp: App {
 /// Lets people drop files on the Dock icon or use "Open With".
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
-        // ContentView routes images to Photos and videos to Videos.
+        // ContentView routes images to Photos, videos to Videos and audio to Audio.
         NotificationCenter.default.post(name: .featherpixOpen, object: urls)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-    func applicationWillTerminate(_ notification: Notification) { VideoEngine.stopAll() }
+    func applicationWillTerminate(_ notification: Notification) { VideoEngine.stopAll() }   // also the Audio tab's ffmpeg
 }
 
 struct Row: Identifiable {

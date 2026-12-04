@@ -2,11 +2,12 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// Root window: one app, two moods. The tab changes the whole atmosphere (colour, symbol, light),
-/// so you know whether you are in Photos or Videos without reading anything.
+/// Root window: one app, three moods. The tab changes the whole atmosphere (colour, symbol, light),
+/// so you know whether you are in Photos, Videos or Audio without reading anything.
 struct ContentView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var video: VideoModel = .shared
+    @ObservedObject var audio: AudioModel = .shared
     @AppStorage("tab") private var tabRaw = AppTab.photos.rawValue
     @State private var targeted = false
 
@@ -26,8 +27,12 @@ struct ContentView: View {
                         PhotoPanel(model: model, theme: theme, targeted: $targeted, onDrop: route)
                             .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
                                                     removal: .move(edge: .leading).combined(with: .opacity)))
-                    } else {
+                    } else if tab.wrappedValue == .videos {
                         VideoPanel(model: video, theme: theme, targeted: $targeted, onDrop: route)
+                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                    removal: .move(edge: .trailing).combined(with: .opacity)))
+                    } else {
+                        AudioPanel(model: audio, theme: theme, targeted: $targeted, onDrop: route)
                             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                                     removal: .move(edge: .trailing).combined(with: .opacity)))
                     }
@@ -53,7 +58,7 @@ struct ContentView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text("Featherpix").font(.system(size: 17, weight: .semibold)).foregroundStyle(Ink.title)
-                Text(tab.wrappedValue == .photos ? L.photosTagline : L.videosTagline)
+                Text(tab.wrappedValue == .photos ? L.photosTagline : tab.wrappedValue == .videos ? L.videosTagline : L.audioTagline)
                     .font(.system(size: 11)).foregroundStyle(Ink.label)
                     .id(tabRaw).transition(.opacity)
             }
@@ -62,11 +67,22 @@ struct ContentView: View {
         }
     }
 
-    /// Whatever is dropped goes where it belongs: images to Photos, videos to Videos.
+    /// Whatever is dropped goes where it belongs: images to Photos, videos to Videos, audio to Audio.
+    /// On the Audio tab, videos and folders stay there (a video gives its sound).
     private func route(_ urls: [URL]) {
+        func isDir(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        let auds = urls.filter(isAudioFile)
+        if tab.wrappedValue == .audio && urls.allSatisfy({ isAudioInput($0) || isDir($0) }) {
+            audio.start(urls); return
+        }
         let vids = urls.filter(isVideoFile)
-        let rest = urls.filter { !isVideoFile($0) }
-        let hasFolder = rest.contains { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        let rest = urls.filter { !isVideoFile($0) && !isAudioFile($0) }
+        if !auds.isEmpty {
+            if vids.isEmpty && rest.isEmpty { withAnimation { tabRaw = AppTab.audio.rawValue } }
+            audio.start(auds)
+            if vids.isEmpty && rest.isEmpty { return }
+        }
+        let hasFolder = rest.contains(where: isDir)
         if !vids.isEmpty && rest.isEmpty {
             withAnimation { tabRaw = AppTab.videos.rawValue }
             video.start(vids)
@@ -364,6 +380,168 @@ struct VideoPanel: View {
         .glass(theme, radius: 16)
     }
 
+    private func icon(_ s: VideoRow.State) -> String {
+        switch s {
+        case .waiting: return "clock"
+        case .working: return "circle.dotted"
+        case .ok: return "checkmark.circle.fill"
+        case .kept: return "equal.circle"
+        case .failed: return "xmark.octagon.fill"
+        case .cancelled: return "stop.circle"
+        }
+    }
+    private func tint(_ s: VideoRow.State) -> Color {
+        switch s {
+        case .ok, .working: return theme.accent
+        case .failed: return theme.accentHi
+        default: return Ink.label
+        }
+    }
+}
+
+// MARK: - Audio
+
+struct AudioPanel: View {
+    @ObservedObject var model: AudioModel
+    let theme: TabTheme
+    @Binding var targeted: Bool
+    let onDrop: ([URL]) -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            DropZone(theme: theme, targeted: $targeted, onDrop: onDrop) {
+                VStack(spacing: 10) {
+                    Image(systemName: "waveform").font(.system(size: 34, weight: .ultraLight)).foregroundStyle(theme.accent)
+                    Text(L.dropAudioTitle).font(.system(size: 17, weight: .semibold)).foregroundStyle(Ink.title)
+                    Text(L.dropAudioHint).font(.system(size: 12)).foregroundStyle(Ink.body).multilineTextAlignment(.center)
+                    Text(L.audioFormatsLine).font(.system(size: 11)).foregroundStyle(Ink.label)
+                    Button(L.choose) { model.chooseInputs() }.buttonStyle(AccentButtonStyle(theme: theme)).padding(.top, 4)
+                        .disabled(model.running)
+                }
+                .padding(.horizontal, 20)
+            }
+            if model.running {
+                QueueProgress(rows: model.rows, theme: theme) { model.cancel() }
+            } else if model.after > 0 {
+                resultCard
+            } else {
+                settings
+            }
+            if !model.rows.isEmpty || !model.notes.isEmpty { QueueList(rows: model.rows, notes: model.notes, theme: theme) }
+        }
+    }
+
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionLabel(text: L.videoUse)
+            HStack(spacing: 8) {
+                ForEach(AudioPreset.allCases) { p in
+                    let (title, sub) = L.audioPreset(p)
+                    Chip(title: title, subtitle: sub, on: model.preset == p, theme: theme) { model.preset = p }
+                }
+            }
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionLabel(text: L.outputFormat)
+                    HStack(spacing: 6) {
+                        ForEach(AudioFormat.allCases) { f in
+                            let (title, sub) = L.audioFormatChip(f)
+                            Chip(title: title, subtitle: sub, on: model.format == f, theme: theme) { model.format = f }
+                        }
+                    }
+                    Text(L.audioFormatHint(model.format)).font(.system(size: 11)).foregroundStyle(Ink.label)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        SectionLabel(text: L.quality)
+                        Spacer()
+                        Text(model.format.isLossless ? L.losslessQuality : "\(model.quality) %")
+                            .font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(theme.accentHi).monospacedDigit()
+                    }
+                    Slider(value: Binding(get: { Double(model.quality) }, set: { model.quality = Int($0.rounded()) }), in: 50...200, step: 5)
+                        .disabled(model.format.isLossless)
+                    Toggle(L.normalize, isOn: $model.normalize)
+                        .toggleStyle(.switch).controlSize(.mini)
+                        .font(.system(size: 12)).foregroundStyle(Ink.lead)
+                        .help(L.normalizeHint)
+                }
+            }
+            Divider().overlay(Ink.hairline)
+            HStack {
+                Toggle(L.skipLarger, isOn: $model.skipLarger).toggleStyle(.switch).controlSize(.mini)
+                Spacer()
+                if let d = model.outputDir {
+                    Label(d.lastPathComponent, systemImage: "folder").lineLimit(1)
+                    Button(L.outputNextTo) { model.outputDir = nil }.buttonStyle(.link)
+                } else {
+                    Button(L.outputChoose) { model.chooseOutput() }.buttonStyle(.link)
+                }
+            }
+            .font(.system(size: 12)).foregroundStyle(Ink.lead)
+        }
+        .padding(18)
+        .glass(theme)
+    }
+
+    private var resultCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SavingsHero(before: model.before, after: model.after, theme: theme)
+            HStack(spacing: 8) {
+                Spacer()
+                if let out = model.lastOutput {
+                    Button(L.showInFinder) { NSWorkspace.shared.activateFileViewerSelecting([out]) }.buttonStyle(AccentButtonStyle(theme: theme))
+                }
+                Button(L.again) { model.rows = []; model.before = 0; model.after = 0; model.notes = [] }.buttonStyle(QuietButtonStyle())
+            }
+        }
+        .padding(18).glass(theme)
+    }
+}
+
+/// Progress card for a one-at-a-time queue (Audio).
+struct QueueProgress: View {
+    let rows: [VideoRow]
+    let theme: TabTheme
+    let onCancel: () -> Void
+    var body: some View {
+        let done = rows.filter { [.ok, .kept, .failed, .cancelled].contains($0.state) }.count
+        let current = rows.first { $0.state == .working }
+        let overall = (Double(done) + (current?.progress ?? 0)) / Double(max(1, rows.count))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(current.map { "\(L.working) \($0.name)" } ?? L.working)
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.title).lineLimit(1).truncationMode(.middle)
+                Spacer()
+                Text("\(Int(overall * 100)) %").monospacedDigit().foregroundStyle(theme.accentHi)
+                Button(L.cancel) { onCancel() }.buttonStyle(QuietButtonStyle())
+            }
+            GlowBar(value: overall, theme: theme)
+        }
+        .padding(18).glass(theme)
+    }
+}
+
+/// Result list for a one-at-a-time queue (Audio).
+struct QueueList: View {
+    let rows: [VideoRow]
+    let notes: [String]
+    let theme: TabTheme
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 6) {
+                ForEach(notes, id: \.self) { n in
+                    ResultLine(icon: "minus.circle", tint: Ink.label, name: n, detail: "", saved: nil, theme: theme)
+                }
+                ForEach(rows) { r in
+                    ResultLine(icon: icon(r.state), tint: tint(r.state), name: r.name, detail: r.detail, saved: r.saved, theme: theme,
+                               progress: r.state == .working ? r.progress : nil)
+                }
+            }
+            .padding(10)
+        }
+        .frame(minHeight: 90, maxHeight: 200)
+        .glass(theme, radius: 16)
+    }
     private func icon(_ s: VideoRow.State) -> String {
         switch s {
         case .waiting: return "clock"

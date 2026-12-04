@@ -8,12 +8,12 @@
 [![Licencia](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Intel%20%7C%20Apple%20Silicon-black?logo=apple)](../../releases/latest)
 
-**Aligera tus imágenes y tus vídeos sin que se note.** Suelta una imagen o una carpeta entera y Featherpix la convierte a **WebP, AVIF o JPEG**; suelta un vídeo y lo deja en un **MP4 o WebM** ligero para la web (H.264, HEVC o VP9), con portada en bucle lista para pegar. Es gratis y de código abierto, funciona sin conexión y no envía nada a ningún sitio.
+**Aligera tus imágenes y tus vídeos sin que se note.** Suelta una imagen o una carpeta entera y Featherpix la convierte a **WebP, AVIF o JPEG**; suelta un vídeo y lo deja en un **MP4 o WebM** ligero para la web (H.264, HEVC o VP9), con portada en bucle lista para pegar; y suelta un audio (o un vídeo) para sacar un **MP3, AAC, Opus o FLAC** ligero con el volumen igualado. Es gratis y de código abierto, funciona sin conexión y no envía nada a ningún sitio.
 
 Diseñado por **Vasyl Pavlyuchok** & **Claude** · v2.1.1
 
-<p align="center"><img src="docs/ui-results-es.png" width="420" alt="Featherpix: pestaña Fotos"> <img src="docs/ui-video-webm-results-es.png" width="420" alt="Featherpix: pestaña Vídeos exportando a WebM"></p>
-<p align="center"><sub>Pestaña <b>Fotos</b> (WebP, AVIF, JPEG) y pestaña <b>Vídeos</b> (MP4 o WebM)</sub></p>
+<p align="center"><img src="docs/ui-results-es.png" width="420" alt="Featherpix: pestaña Fotos"> <img src="docs/ui-video-webm-results-es.png" width="420" alt="Featherpix: pestaña Vídeos exportando a WebM"> <img src="docs/ui-audio-results-es.png" width="420" alt="Featherpix: pestaña Audio"></p>
+<p align="center"><sub>Pestañas <b>Fotos</b> (WebP, AVIF, JPEG), <b>Vídeos</b> (MP4 o WebM) y <b>Audio</b> (MP3, AAC, Opus, FLAC)</sub></p>
 
 ---
 
@@ -98,6 +98,14 @@ Entradas admitidas: JPEG, PNG, HEIC/HEIF, TIFF, WebP, AVIF, GIF (primer fotogram
 - Respeta la rotación de los vídeos del móvil, coloca el índice al principio del fichero para que empiece a reproducirse antes de descargarse entero, y nunca toca el original.
 - `featherpix-cli video -p loop portada.mp4` hace lo mismo desde la terminal.
 
+### Audio (desde la v2.2)
+
+- **Entrada:** MP3, M4A, AAC, WAV, AIFF, CAF, FLAC y también vídeos MP4, MOV o M4V (se saca su sonido). **Salida:** **MP3** (suena en todas partes), **AAC** `.m4a` (Apple y pódcasts), **Opus** `.opus` (la mitad que un MP3 con el mismo sonido) o **FLAC** (sin pérdida, para archivar).
+- **Para qué es:** *Voz* (mono, tasa baja, volumen a −16 LUFS, el estándar de los pódcasts), *Música* (estéreo, volumen a −14 LUFS, el de las plataformas de streaming) y *Máxima calidad* (tasa alta, volumen intacto).
+- **Igualar el volumen:** medición en dos pasadas (EBU R128) y ganancia lineal, sin «bombeo» y con el pico por debajo de −1,5 dBTP. Un audio casi en silencio no se sube.
+- macOS lee el audio y entrega a ffmpeg un WAV limpio: ffmpeg nunca abre el fichero que sueltas. AAC sale del codificador de macOS; MP3 (LAME), Opus y FLAC, del ffmpeg LGPL que va dentro.
+- `featherpix-cli audio -p voice -f opus entrevista.wav` hace lo mismo desde la terminal.
+
 ### Línea de comandos
 
 La app incluye `featherpix-cli`:
@@ -151,6 +159,10 @@ Arrastra **Featherpix** de Aplicaciones a la Papelera. Si creaste el enlace de l
 - Los codificadores se compilan desde su código fuente en commits fijados, sin binarios de terceros.
 
 ## Changelog
+
+### v2.2.0 — 4-dic-2026
+- Pestaña **Audio** (violeta): MP3, AAC, Opus o FLAC con tres usos (voz, música, máxima calidad), volumen igualado en dos pasadas (EBU R128) y extracción del sonido de un vídeo. También `featherpix-cli audio`.
+- El ffmpeg incluido suma LAME (MP3, LGPL), FLAC, Ogg y el filtro `loudnorm`; sigue sin piezas GPL ni red, y no decodifica ningún formato nuevo con patentes: el audio lo lee macOS.
 
 ### v2.1.1 — 13-nov-2026
 - La ayuda de `featherpix-cli` indica que los vídeos salen en MP4 o WebM.

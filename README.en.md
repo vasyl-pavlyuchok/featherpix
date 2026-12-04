@@ -8,11 +8,11 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Intel%20%7C%20Apple%20Silicon-black?logo=apple)](../../releases/latest)
 
-**Make your images much lighter, without anyone noticing.** Drop an image or a whole folder and Featherpix converts it to **WebP, AVIF or JPEG** at the quality and width you choose. It's free and open source, works offline, and sends nothing anywhere.
+**Make your images much lighter, without anyone noticing.** Drop an image or a whole folder and Featherpix converts it to **WebP, AVIF or JPEG** at the quality and width you choose. Drop a video for a light MP4 or WebM, or drop audio (or a video) for a light **MP3, AAC, Opus or FLAC** with even loudness. It's free and open source, works offline, and sends nothing anywhere.
 
 Designed by **Vasyl Pavlyuchok** & **Claude** · v2.1.1
 
-<p align="center"><img src="docs/ui-results.png" width="420" alt="Featherpix: Photos tab"> <img src="docs/ui-video-webm-results.png" width="420" alt="Featherpix: Videos tab exporting to WebM"></p>
+<p align="center"><img src="docs/ui-results.png" width="420" alt="Featherpix: Photos tab"> <img src="docs/ui-video-webm-results.png" width="420" alt="Featherpix: Videos tab exporting to WebM"> <img src="docs/ui-audio-results.png" width="420" alt="Featherpix: Audio tab"></p>
 <p align="center"><sub><b>Photos</b> tab (WebP, AVIF, JPEG) and <b>Videos</b> tab (MP4 or WebM)</sub></p>
 
 ---
@@ -90,6 +90,14 @@ You only do this once. Featherpix **asks for no permissions**: no Accessibility,
 
 Accepted inputs: JPEG, PNG, HEIC/HEIF, TIFF, WebP, AVIF, GIF (first frame) and BMP.
 
+### Audio (since v2.2)
+
+- **In:** MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, and MP4/MOV/M4V videos (their sound is extracted). **Out:** **MP3** (plays everywhere), **AAC** `.m4a` (Apple, podcasts), **Opus** `.opus` (half an MP3 for the same sound) or **FLAC** (lossless, for archiving).
+- **Use:** *Voice* (mono, low bitrate, −16 LUFS, the podcast standard), *Music* (stereo, −14 LUFS, what streaming services play at) and *Best quality* (high bitrate, level untouched).
+- **Even out the volume:** two-pass EBU R128 measurement and linear gain, no pumping, true peak under −1.5 dBTP. Near-silent audio is not blown up.
+- macOS reads the audio and hands ffmpeg a clean WAV: ffmpeg never opens the file you dropped. AAC comes from macOS; MP3 (LAME), Opus and FLAC from the bundled LGPL ffmpeg.
+- `featherpix-cli audio -p voice -f opus interview.wav` does the same from the terminal.
+
 ### Command line
 
 The app ships `featherpix-cli`:
@@ -143,6 +151,10 @@ Drag **Featherpix** from Applications to the Trash. If you created the command-l
 - Encoders are built from source at pinned commits; no third-party binaries.
 
 ## Changelog
+
+### v2.2.0 — 4-Dec-2026
+- **Audio tab** (violet): MP3, AAC, Opus or FLAC with three uses (voice, music, best quality), two-pass EBU R128 loudness and audio extraction from videos. Also `featherpix-cli audio`.
+- The bundled ffmpeg adds LAME (MP3, LGPL), FLAC, Ogg and the `loudnorm` filter; still no GPL parts and no network, and no new patented decoders: macOS reads the audio.
 
 ### v2.1.1 — 13-nov-2026
 - `featherpix-cli` help now says videos come out as MP4 or WebM.

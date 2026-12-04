@@ -23,6 +23,40 @@ enum L {
     static var videos: String { t("Videos", "Vídeos") }
     static var photosTagline: String { t("Lighter images, same look", "Imágenes más ligeras, mismo aspecto") }
     static var videosTagline: String { t("Lighter videos for the web", "Vídeos ligeros para la web") }
+    static var audio: String { t("Audio", "Audio") }
+    static var audioTagline: String { t("Lighter audio, even volume", "Audio más ligero, volumen parejo") }
+    static var dropAudioTitle: String { t("Drop audio here", "Suelta aquí tus audios") }
+    static var dropAudioHint: String { t("Originals are never touched. Videos work too: their sound is extracted.",
+                                         "Los originales no se tocan. También vale un vídeo: se saca su sonido.") }
+    static var audioFormatsLine: String { t("In: MP3, M4A, WAV, AIFF, FLAC, video  ·  Out: MP3, AAC, Opus, FLAC",
+                                            "Entrada: MP3, M4A, WAV, AIFF, FLAC, vídeo  ·  Salida: MP3, AAC, Opus, FLAC") }
+    static func audioPreset(_ p: AudioPreset) -> (String, String) {
+        switch p {
+        case .voice: return (t("Voice", "Voz"), t("podcast · mono · −16 LUFS", "pódcast · mono · −16 LUFS"))
+        case .music: return (t("Music", "Música"), t("stereo · −14 LUFS", "estéreo · −14 LUFS"))
+        case .max: return (t("Best quality", "Máxima calidad"), t("high bitrate · level untouched", "tasa alta · volumen intacto"))
+        }
+    }
+    static func audioFormatChip(_ f: AudioFormat) -> (String, String) {
+        switch f {
+        case .mp3: return ("MP3", t("everywhere", "universal"))
+        case .aac: return ("AAC", ".m4a")
+        case .opus: return ("Opus", t("lightest", "el más ligero"))
+        case .flac: return ("FLAC", t("lossless", "sin pérdida"))
+        }
+    }
+    static func audioFormatHint(_ f: AudioFormat) -> String {
+        switch f {
+        case .mp3: return t("Plays in every browser, phone and app.", "Suena en cualquier navegador, móvil y app.")
+        case .aac: return t("Apple, podcasts and apps; a bit lighter than MP3.", "Apple, pódcasts y apps; algo más ligero que MP3.")
+        case .opus: return t("Half the size of MP3 for the same sound; modern browsers.", "La mitad que un MP3 con el mismo sonido; navegadores modernos.")
+        case .flac: return t("Lossless copy for archiving; not for the web.", "Copia sin pérdida para archivar; no es para la web.")
+        }
+    }
+    static var normalize: String { t("Even out the volume", "Igualar el volumen") }
+    static var normalizeHint: String { t("Same loudness in every file (EBU R128).", "Todos los ficheros suenan igual de fuerte (EBU R128).") }
+    static var losslessQuality: String { t("lossless", "sin pérdida") }
+    static var notAnAudio: String { t("not a supported audio or video file", "no es un audio ni un vídeo admitido") }
     static var saved: String { t("SAVED", "AHORRADO") }
     static var again: String { t("New batch", "Nuevo lote") }
     static var dropVideoTitle: String { t("Drop videos here", "Suelta aquí tus vídeos") }

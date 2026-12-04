@@ -21,3 +21,8 @@ pack() { # name repo commit
 pack ffmpeg-n7.1.5 "$(val FFMPEG_REPO)" "$(val FFMPEG_COMMIT)"
 pack libvpx-v1.15.2 "$(val LIBVPX_REPO)" "$(val LIBVPX_COMMIT)"
 pack opus-v1.5.2 "$(val OPUS_REPO)" "$(val OPUS_COMMIT)"
+# LAME ships as its own pinned release tarball (no git upstream): re-checked and attached as is.
+curl -fsSL --retry 3 -o "$OUT/lame-3.100-source.tar.gz" "$(val LAME_URL)"
+[[ "$(shasum -a 256 "$OUT/lame-3.100-source.tar.gz" | cut -d' ' -f1)" == "$(val LAME_SHA256)" ]] || { echo "lame sha256 mismatch" >&2; exit 1; }
+( cd "$OUT" && shasum -a 256 lame-3.100-source.tar.gz > lame-3.100-source.tar.gz.sha256 )
+echo "packed lame-3.100"

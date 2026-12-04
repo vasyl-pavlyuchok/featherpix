@@ -47,6 +47,7 @@ echo "• name clash gets (2), original untouched"
 "$CLI" video -p web --keep-larger "$WORK/clip.mp4" >/dev/null
 [ -s "$WORK/clip-web (2).mp4" ] || fail "clash not handled"
 [ "$(shasum "$WORK/clip.mp4" | cut -d' ' -f1)" = "$orig_sum" ] || fail "original modified"
+ls -A "$WORK" | grep -q '^\.featherpix-' && fail "temporary files left behind"
 
 echo "• WebM (VP9 via the bundled LGPL ffmpeg)"
 FF="$APP/Contents/Resources/bin/ffmpeg"

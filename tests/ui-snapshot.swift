@@ -12,7 +12,26 @@ struct Snap {
         NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let m = AppModel.shared
         let videoTab = CommandLine.arguments.contains("--video")
-        UserDefaults.standard.set(videoTab ? "videos" : "photos", forKey: "tab")
+        let audioTab = CommandLine.arguments.contains("--audio")
+        UserDefaults.standard.set(audioTab ? "audio" : videoTab ? "videos" : "photos", forKey: "tab")
+        UserDefaults.standard.set(AudioPreset.voice.rawValue, forKey: "audio.preset")
+        UserDefaults.standard.set(AudioFormat.mp3.rawValue, forKey: "audio.format")
+        UserDefaults.standard.set(true, forKey: "audio.normalize")
+        if audioTab && CommandLine.arguments.contains("--results") {
+            let a = AudioModel.shared
+            a.rows = [VideoRow(name: "entrevista-cliente.wav", progress: 1, state: .ok,
+                               detail: "52,9 MB → 2,4 MB · MP3 · 64 kb/s · mono · 44,1 kHz · −16 LUFS", saved: 0.95),
+                      VideoRow(name: "nota-de-voz.m4a", progress: 1, state: .ok,
+                               detail: "1,8 MB → 486 KB · MP3 · 64 kb/s · mono · 44,1 kHz · −16 LUFS", saved: 0.73)]
+            a.before = 54_700_000; a.after = 2_886_000
+            a.lastOutput = URL(fileURLWithPath: "/tmp")
+        }
+        if audioTab && CommandLine.arguments.contains("--working") {
+            let a = AudioModel.shared
+            a.running = true
+            a.rows = [VideoRow(name: "entrevista-cliente.wav", progress: 0.41, state: .working),
+                      VideoRow(name: "nota-de-voz.m4a", state: .waiting)]
+        }
         if videoTab && CommandLine.arguments.contains("--results") && !CommandLine.arguments.contains("--webm") {
             let v = VideoModel.shared
             v.rows = [VideoRow(name: "portada-gemini.mp4", progress: 1, state: .ok,

@@ -33,4 +33,6 @@ public enum FormatsInfo {
     public static var imageOutputs: [String] { OutputFormat.allCases.map(\.label) }
     public static let videoInputs = ["MP4", "MOV", "M4V"]
     public static let videoOutputs = ["MP4 (H.264)", "MP4 (HEVC)", "WebM (VP9 + Opus)", "WebP poster"]
+    public static let audioInputs = ["MP3", "M4A", "AAC", "WAV", "AIFF", "CAF", "FLAC", "MP4/MOV (audio track)"]
+    public static let audioOutputs = ["MP3", "AAC (.m4a)", "Opus (.opus)", "FLAC"]
 }

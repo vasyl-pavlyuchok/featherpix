@@ -45,7 +45,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 mkdir -p "$APP/Contents/Resources/licenses"
 for a in $ARCHS; do cp -n vendor/$a/licenses/* "$APP/Contents/Resources/licenses/" 2>/dev/null || true; done
-for l in libavif libwebp-COPYING libwebp-PATENTS mozjpeg-LICENSE ffmpeg-COPYING.LGPLv2.1 ffmpeg-LICENSE.md ffmpeg-SOURCE-AND-BUILD libvpx-LICENSE libvpx-PATENTS opus-COPYING; do
+for l in libavif libwebp-COPYING libwebp-PATENTS mozjpeg-LICENSE ffmpeg-COPYING.LGPLv2.1 ffmpeg-LICENSE.md ffmpeg-SOURCE-AND-BUILD libvpx-LICENSE libvpx-PATENTS opus-COPYING lame-COPYING; do
   ls "$APP/Contents/Resources/licenses/" | grep -q "$l" || { echo "third-party license text missing: $l" >&2; exit 1; }
 done
 sed "s/__VERSION__/$VERSION/g" Resources/Info.plist > "$APP/Contents/Info.plist"

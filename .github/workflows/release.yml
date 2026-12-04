@@ -62,6 +62,9 @@ jobs:
       # No release without a video test that really ran (council PR117): synthetic clips only, never real footage.
       - name: Video smoke test (every preset, H.264 and HEVC, rotated, silent, broken file)
         run: tests/video-smoke.sh build/Featherpix.app
+      # Same rule for the Audio tab: synthetic sound only; checks formats, mono/stereo, loudness and hostile names.
+      - name: Audio smoke test (MP3, AAC, Opus, FLAC, loudness, audio from video, broken file)
+        run: tests/audio-smoke.sh build/Featherpix.app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Featherpix-macOS
@@ -77,7 +80,7 @@ jobs:
             build/Featherpix-macOS.zip
             build/Featherpix-macOS.pkg
       # LGPL 2.1 §4: the corresponding source of the bundled ffmpeg travels with every release.
-      - name: Corresponding source (ffmpeg, libvpx, opus)
+      - name: Corresponding source (ffmpeg, libvpx, opus, lame)
         if: startsWith(github.ref, 'refs/tags/v')
         run: scripts/source-tarballs.sh
       - name: Publish release

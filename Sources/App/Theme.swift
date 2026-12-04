@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Design tokens. Two tabs, one family: tinted graphite + frosted glass + ONE glowing accent per tab
-/// (Photos = mint from the icon, Videos = ember, the red of a recording light). Palettes checked with
+/// Design tokens. Three tabs, one family: tinted graphite + frosted glass + ONE glowing accent per tab
+/// (Photos = mint from the icon, Videos = ember, the red of a recording light, Audio = violet, a studio's
+/// meter light; checked 4-dic-2026, the only warning is its chroma, fine because the accent stays small). Palettes checked with
 /// modern-ui-ux-design-expert/comprobar_paleta.py (13-nov-2026). Vivid colour lives in the atmosphere
 /// and the key figure; the chrome stays neutral.
 enum AppTab: String, CaseIterable, Identifiable {
-    case photos, videos
+    case photos, videos, audio
     var id: String { rawValue }
 }
 
@@ -27,7 +28,14 @@ struct TabTheme {
         accent: Color(hex: 0xF66E60), accentHi: Color(hex: 0xFF9661), haze: Color(hex: 0x573E55),
         ink: Color(hex: 0x2A0C08), symbol: "film")
 
-    static func of(_ t: AppTab) -> TabTheme { t == .photos ? .photos : .videos }
+    static let audio = TabTheme(
+        base: Color(hex: 0x0C0A12), surface: Color(hex: 0x18161F),
+        accent: Color(hex: 0x9D8CFF), accentHi: Color(hex: 0xC29CFF), haze: Color(hex: 0x3A4E66),
+        ink: Color(hex: 0x160F33), symbol: "waveform")
+
+    static func of(_ t: AppTab) -> TabTheme {
+        switch t { case .photos: return .photos; case .videos: return .videos; case .audio: return .audio }
+    }
 }
 
 enum Ink {

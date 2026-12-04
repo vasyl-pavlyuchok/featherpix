@@ -1,15 +1,20 @@
 ## 🍃 Featherpix
 
-🇬🇧 Make your images and videos much lighter without anyone noticing: WebP, AVIF or JPEG for images; MP4 or WebM for videos. Drag and drop. Free, open source, offline.
-🇪🇸 Aligera tus imágenes y tus vídeos sin que se note: WebP, AVIF o JPEG para imágenes; MP4 o WebM para vídeos. Con arrastrar y soltar. Gratis, de código abierto y sin conexión.
+🇬🇧 Make your images, videos and audio much lighter without anyone noticing: WebP, AVIF or JPEG for images; MP4 or WebM for videos; MP3, AAC, Opus or FLAC for audio. Drag and drop. Free, open source, offline.
+🇪🇸 Aligera tus imágenes, vídeos y audios sin que se note: WebP, AVIF o JPEG para imágenes; MP4 o WebM para vídeos; MP3, AAC, Opus o FLAC para audio. Con arrastrar y soltar. Gratis, de código abierto y sin conexión.
+
+### New in 2.2 · Novedades de la 2.2
+
+🇬🇧 **Audio tab**: drop audio (MP3, M4A, WAV, AIFF, FLAC…) or a video and get a light **MP3, AAC, Opus or FLAC**. Three uses — *Voice* (mono, −16 LUFS), *Music* (stereo, −14 LUFS), *Best quality* — and **even loudness** in two passes (EBU R128, no pumping). macOS reads the audio; the bundled LGPL ffmpeg now also carries LAME (MP3), FLAC and `loudnorm`. Also `featherpix-cli audio`.
+🇪🇸 **Pestaña Audio**: suelta un audio (MP3, M4A, WAV, AIFF, FLAC…) o un vídeo y obtén un **MP3, AAC, Opus o FLAC** ligero. Tres usos —*Voz* (mono, −16 LUFS), *Música* (estéreo, −14 LUFS), *Máxima calidad*— y **volumen igualado** en dos pasadas (EBU R128, sin bombeo). El audio lo lee macOS; el ffmpeg LGPL incluido suma LAME (MP3), FLAC y `loudnorm`. También `featherpix-cli audio`.
+
+🇬🇧 Source for the bundled LGPL ffmpeg (and libvpx, opus, lame): see the `*-source.tar.gz` assets below.
+🇪🇸 Código fuente del ffmpeg LGPL incluido (y de libvpx, opus y lame): ver los archivos `*-source.tar.gz` de abajo.
 
 ### New in 2.1 · Novedades de la 2.1
 
 🇬🇧 **WebM export** (VP9 + Opus audio): the lightest format for the web. By default Featherpix also writes an MP4 fallback for older browsers, and the `<video>` snippet lists both (WebM first). Uses a small LGPL ffmpeg built from source (no GPL parts, no network access); H.264 and HEVC still come from macOS.
 🇪🇸 **Exportar a WebM** (VP9 + audio Opus): el formato más ligero para la web. Por defecto Featherpix añade también una copia MP4 para navegadores antiguos, y el código `<video>` incluye las dos (WebM primero). Usa un ffmpeg reducido con licencia LGPL compilado desde su código fuente (sin piezas GPL y sin acceso a la red); H.264 y HEVC siguen saliendo de macOS.
-
-🇬🇧 Source for the bundled LGPL ffmpeg (and libvpx, opus): see the `*-source.tar.gz` assets below.
-🇪🇸 Código fuente del ffmpeg LGPL incluido (y de libvpx y opus): ver los archivos `*-source.tar.gz` de abajo.
 
 ### New in 2.0 · Novedades de la 2.0
 

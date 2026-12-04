@@ -118,7 +118,7 @@ public final class VideoEngine: @unchecked Sendable {
         runningLock.lock(); let all = Array(running.values); runningLock.unlock()
         for p in all where p.isRunning { p.terminate(); kill(p.processIdentifier, SIGKILL) }
     }
-    private var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
 
     /// Output next to the input (or in outputDirectory): "<name>-web.mp4", "<name>-loop.mp4"…
     public static func outputURL(for input: URL, options o: VideoOptions, ext: String = "mp4", suffix: String? = nil) -> URL {
@@ -139,15 +139,14 @@ public final class VideoEngine: @unchecked Sendable {
         let before = (try? fm.attributesOfItem(atPath: input.path)[.size] as? Int64) ?? 0
         let out = Self.outputURL(for: input, options: o, ext: o.codec.fileExtension)
         let wantsFallback = o.codec == .vp9 && o.mp4Fallback
-        var tmps: [URL] = []
-        defer { for t in tmps { try? fm.removeItem(at: t) } }
-        func temp(_ ext: String) -> URL {
-            let u = out.deletingLastPathComponent().appendingPathComponent(".featherpix-\(UUID().uuidString).\(ext)")
-            tmps.append(u); return u
-        }
+        // Working files live in one hidden folder next to the result, removed as a whole: AVAssetWriter's
+        // network optimisation leaves ".sb-…" side files that a per-file cleanup missed (2.0–2.1.1).
+        let work = out.deletingLastPathComponent().appendingPathComponent(".featherpix-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: work) }
+        func temp(_ ext: String) -> URL { work.appendingPathComponent("\(UUID().uuidString).\(ext)") }
         func cancelledResult() -> VideoResult { VideoResult(input: input, output: nil, poster: nil, kind: .cancelled, info: "", htmlSnippet: nil) }
         do {
-            if let d = o.outputDirectory { try fm.createDirectory(at: d, withIntermediateDirectories: true) }
+            try fm.createDirectory(at: work, withIntermediateDirectories: true)
             let tmp = temp(o.codec.fileExtension)
             let share = wantsFallback ? 0.7 : 1.0
             let info: String
@@ -392,7 +391,9 @@ public final class VideoEngine: @unchecked Sendable {
     }
 
     /// Runs the bundled ffmpeg with an argument array (never a shell); stdout lines go to `onLine`.
-    private func runFFmpeg(_ args: [String], timeout: TimeInterval, onLine: @escaping (String) -> Void) throws {
+    /// Returns the tail of stderr (the Audio tab reads loudnorm's measurement from it).
+    @discardableResult
+    func runFFmpeg(_ args: [String], timeout: TimeInterval, onLine: @escaping (String) -> Void) throws -> String {
         let p = Process()
         p.executableURL = try Tools.url("ffmpeg")
         p.arguments = args
@@ -400,7 +401,7 @@ public final class VideoEngine: @unchecked Sendable {
         let out = Pipe(), err = Pipe()
         p.standardOutput = out; p.standardError = err
         let errBox = OutputBox(), outBox = OutputBox()
-        err.fileHandleForReading.readabilityHandler = { h in errBox.append(h.availableData, keepLast: 8_000) }
+        err.fileHandleForReading.readabilityHandler = { h in errBox.append(h.availableData, keepLast: 16_000) }
         out.fileHandleForReading.readabilityHandler = { h in
             for line in outBox.lines(from: h.availableData) { onLine(line) }
         }
@@ -429,6 +430,7 @@ public final class VideoEngine: @unchecked Sendable {
             let last = errBox.text.split(separator: "\n").last.map(String.init) ?? "exit \(p.terminationStatus)"
             throw EncodeError("ffmpeg failed: \(last)")
         }
+        return errBox.text
     }
 
     // MARK: checks and extras

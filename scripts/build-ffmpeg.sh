@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Builds a small, static, LGPL-only ffmpeg for ONE architecture: VP9 (libvpx) + Opus (libopus) into WebM.
+# Builds a small, static, LGPL-only ffmpeg for ONE architecture: VP9 (libvpx) + Opus (libopus) into WebM,
+# and the Audio tab's encoders: MP3 (LAME, LGPL), Opus (Ogg), FLAC, with loudness normalisation (loudnorm).
+# Audio is always decoded by macOS first and reaches ffmpeg as plain PCM WAV (no new patented decoders).
 # Usage: scripts/build-ffmpeg.sh [x86_64|arm64]   (defaults to the host arch)
 # Output: vendor/<arch>/ffmpeg + its licenses in vendor/<arch>/licenses
 #
@@ -13,6 +15,9 @@ LIBVPX_REPO=https://github.com/webmproject/libvpx.git
 LIBVPX_COMMIT=d168454ecd099805c675d4a98c66f4891373302a   # v1.15.2
 OPUS_REPO=https://github.com/xiph/opus.git
 OPUS_COMMIT=ddbe48383984d56acd9e1ab6a090c54ca6b735a6     # v1.5.2
+# LAME has no git upstream (SourceForge SVN): the release tarball, pinned by sha256.
+LAME_URL=https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+LAME_SHA256=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e   # 3.100
 
 ARCH="${1:-$(uname -m)}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -55,6 +60,17 @@ cmake -S "$WORK/opus" -B "$WORK/opus/build" -G "Unix Makefiles" -DCMAKE_BUILD_TY
 cmake --build "$WORK/opus/build" -j "$JOBS" >/dev/null
 cmake --install "$WORK/opus/build" >/dev/null
 
+# ---- LAME (LGPL 2+), library only, for MP3
+LAME_TGZ="$WORK/lame-3.100.tar.gz"
+[[ -f "$LAME_TGZ" ]] || curl -fsSL --retry 3 -o "$LAME_TGZ" "$LAME_URL"
+[[ "$(shasum -a 256 "$LAME_TGZ" | cut -d' ' -f1)" == "$LAME_SHA256" ]] || { echo "lame tarball sha256 mismatch" >&2; mv "$LAME_TGZ" "$LAME_TGZ.bad"; exit 1; }
+mkdir -p "$WORK/lame"; tar -xzf "$LAME_TGZ" -C "$WORK/lame" --strip-components 1
+LAME_ASM=(); [[ "$ARCH" == x86_64 ]] && LAME_ASM=(--enable-nasm)
+( cd "$WORK/lame" && { make distclean >/dev/null 2>&1 || true; }
+  ./configure --prefix="$PREFIX" --disable-shared --enable-static --disable-frontend \
+    --disable-decoder --disable-gtktest ${LAME_ASM[@]+"${LAME_ASM[@]}"} >/dev/null
+  make -j "$JOBS" >/dev/null && make install >/dev/null )
+
 # ---- libvpx (BSD), VP9 only
 fetch "$LIBVPX_REPO" "$LIBVPX_COMMIT" "$WORK/libvpx"
 case "$ARCH" in
@@ -78,15 +94,15 @@ FF_CONF=(
   --disable-autodetect --disable-everything --disable-network --disable-doc --disable-debug
   --disable-ffplay --disable-ffprobe --disable-shared --enable-static
   --enable-ffmpeg --enable-avcodec --enable-avformat --enable-avfilter --enable-swscale --enable-swresample
-  --enable-libvpx --enable-libopus
+  --enable-libvpx --enable-libopus --enable-libmp3lame
   --enable-protocol=file,pipe
-  --enable-demuxer=mov,matroska
-  --enable-muxer=webm,null
-  --enable-decoder=h264,hevc,prores,mpeg4,mjpeg,vp9,aac,alac,mp3,opus,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_f32le
-  --enable-encoder=libvpx_vp9,libopus,wrapped_avframe,pcm_s16le
-  --enable-parser=h264,hevc,aac,vp9,opus,mpegaudio
+  --enable-demuxer=mov,matroska,wav,ogg,mp3,flac
+  --enable-muxer=webm,null,mp3,ogg,flac,wav
+  --enable-decoder=h264,hevc,prores,mpeg4,mjpeg,vp9,aac,alac,mp3,opus,flac,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_f32le
+  --enable-encoder=libvpx_vp9,libopus,libmp3lame,flac,wrapped_avframe,pcm_s16le,pcm_f32le
+  --enable-parser=h264,hevc,aac,vp9,opus,mpegaudio,flac
   --enable-bsf=vp9_superframe,vp9_superframe_split
-  --enable-filter=scale,format,aresample,aformat,anull,null,transpose,hflip,vflip,setsar,fps
+  --enable-filter=scale,format,aresample,aformat,anull,null,transpose,hflip,vflip,setsar,fps,loudnorm
 )
 [[ "$ARCH" == x86_64 ]] || FF_CONF+=(--disable-x86asm)
 ( cd "$WORK/ffmpeg" && make distclean >/dev/null 2>&1 || true
@@ -111,9 +127,11 @@ cp "$WORK/ffmpeg/LICENSE.md" "$LIC/ffmpeg-LICENSE.md.txt"
 cp "$WORK/libvpx/LICENSE" "$LIC/libvpx-LICENSE.txt"
 cp "$WORK/libvpx/PATENTS" "$LIC/libvpx-PATENTS.txt"
 cp "$WORK/opus/COPYING" "$LIC/opus-COPYING.txt"
+cp "$WORK/lame/COPYING" "$LIC/lame-COPYING.txt"
 { echo "FFmpeg source: $FFMPEG_REPO at commit $FFMPEG_COMMIT (n7.1.5), unmodified."
   echo "libvpx source: $LIBVPX_REPO at commit $LIBVPX_COMMIT (v1.15.2), unmodified."
   echo "Opus source:   $OPUS_REPO at commit $OPUS_COMMIT (v1.5.2), unmodified."
+  echo "LAME source:   $LAME_URL (sha256 $LAME_SHA256), unmodified."
   echo "The same source is attached to every Featherpix release as ffmpeg-n7.1.5-source.tar.gz:"
   echo "  https://github.com/vasyl-pavlyuchok/featherpix/releases"
   echo "You may replace Contents/Resources/bin/ffmpeg with your own build; then re-sign with"

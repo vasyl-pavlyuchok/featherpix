@@ -23,7 +23,7 @@ struct Atmosphere: View {
                     .font(.system(size: geo.size.width * 0.78, weight: .ultraLight))
                     .foregroundStyle(LinearGradient(colors: [theme.accent.opacity(0.10), .white.opacity(0.015)],
                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .rotationEffect(.degrees(tab == .photos ? -12 : 8))
+                    .rotationEffect(.degrees(tab == .photos ? -12 : tab == .videos ? 8 : -4))
                     .offset(x: geo.size.width * 0.30, y: geo.size.height * 0.18)
                     .id(tab)   // crossfade between symbols
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
@@ -82,12 +82,13 @@ struct TabSwitcher: View {
                 let on = t == tab
                 Button { withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { tab = t } } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: t == .photos ? "photo" : "play.rectangle")
+                        Image(systemName: t == .photos ? "photo" : t == .videos ? "play.rectangle" : "waveform")
                             .font(.system(size: 12, weight: .semibold))
-                        Text(t == .photos ? L.photos : L.videos).font(.system(size: 13, weight: .semibold))
+                        Text(t == .photos ? L.photos : t == .videos ? L.videos : L.audio).font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1).fixedSize()
                     }
                     .foregroundStyle(on ? theme.ink : Ink.body)
-                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
                     .background {
                         if on {
                             Capsule().fill(LinearGradient(colors: [theme.accentHi, theme.accent], startPoint: .top, endPoint: .bottom))

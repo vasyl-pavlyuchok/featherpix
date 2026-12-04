@@ -5,6 +5,7 @@ featherpix-cli — make images much lighter, keep them looking good.
 
 Usage: featherpix-cli [image] [options] <file-or-folder>...
        featherpix-cli video [video options] <video>...
+       featherpix-cli audio [audio options] <audio-or-video>...
 
   -f, --format webp|avif|jpeg   output format (default webp)
   -p, --preset web|smallest|compatible
@@ -29,6 +30,18 @@ Video options (MP4, MOV, M4V in · MP4 or WebM out):
   -o, --output DIR              write results here instead of next to the originals
       --keep-larger             keep the result even if it is not smaller
 
+Audio options (MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, or a video's audio track in · MP3, AAC, Opus or FLAC out):
+  -p, --preset voice|music|max  voice = mono, light, level −16 LUFS · music = stereo, level −14 LUFS
+                                · max = stereo, high bitrate, level untouched
+  -f, --format mp3|aac|opus|flac
+                                default mp3 (plays everywhere); aac writes .m4a; opus is the lightest;
+                                flac is lossless (for archiving)
+      --normalize / --no-normalize
+                                override the preset's loudness normalisation (two-pass EBU R128)
+  -q, --quality 50-200          % of the preset bitrate (default 100; ignored for flac)
+  -o, --output DIR              write results here instead of next to the originals
+      --keep-larger             keep the result even if it is not smaller
+
 Files are written next to the originals; a folder is mirrored into "<folder> (Featherpix)".
 Originals are never modified. Exit code 1 if any image failed.
 """
@@ -41,6 +54,10 @@ if args.first == "image" { args.removeFirst() }
 if args.first == "video" {
     args.removeFirst()
     runVideo(args)
+}
+if args.first == "audio" {
+    args.removeFirst()
+    runAudio(args)
 }
 // `featherpix-cli formats` / `featherpix-cli about` only as the sole argument, so a file with that name still works.
 if args.count == 1, ["formats", "about"].contains(args[0]), !FileManager.default.fileExists(atPath: args[0]) { args[0] = "--" + args[0] }
@@ -64,6 +81,8 @@ while !args.isEmpty {
         print("        output: " + FormatsInfo.imageOutputs.joined(separator: ", "))
         print("videos  input:  " + FormatsInfo.videoInputs.joined(separator: ", "))
         print("        output: " + FormatsInfo.videoOutputs.joined(separator: ", "))
+        print("audio   input:  " + FormatsInfo.audioInputs.joined(separator: ", "))
+        print("        output: " + FormatsInfo.audioOutputs.joined(separator: ", "))
         exit(0)
     case "--about":
         print("Featherpix \(Credits.version) — designed by \(Credits.author)")
@@ -176,6 +195,57 @@ func runVideo(_ argv: [String]) -> Never {
             print("kept  \(v.lastPathComponent)  \(formatBytes(b))  (result \(formatBytes(af)) was not smaller; nothing written)")
         case .failed(let m): failed += 1; print("FAIL  \(v.lastPathComponent)  \(m)")
         case .cancelled: failed += 1; print("CANCELLED  \(v.lastPathComponent)")
+        }
+    }
+    exit(failed > 0 ? 1 : 0)
+}
+
+// MARK: - audio
+
+func runAudio(_ argv: [String]) -> Never {
+    var a = argv
+    var ao = AudioOptions()
+    var files: [URL] = []
+    func val(_ f: String) -> String { guard !a.isEmpty else { die("\(f) needs a value") }; return a.removeFirst() }
+    while !a.isEmpty {
+        let x = a.removeFirst()
+        switch x {
+        case "-h", "--help": print(usage); exit(0)
+        case "-p", "--preset":
+            guard let p = AudioPreset(rawValue: val(x)) else { die("preset must be voice, music or max") }
+            ao.preset = p
+        case "-f", "--format":
+            let v = val(x).lowercased()
+            guard let f = AudioFormat(rawValue: v == "m4a" ? "aac" : v) else { die("format must be mp3, aac, opus or flac") }
+            ao.format = f
+        case "--normalize": ao.normalize = true
+        case "--no-normalize": ao.normalize = false
+        case "-q", "--quality":
+            guard let q = Int(val(x)), (50...200).contains(q) else { die("audio quality must be 50-200") }
+            ao.qualityFactor = Double(q) / 100
+        case "-o", "--output": ao.outputDirectory = URL(fileURLWithPath: val(x))
+        case "--keep-larger": ao.skipIfLarger = false
+        case "--": files += a.map { URL(fileURLWithPath: $0) }; a = []
+        default:
+            if x.hasPrefix("-") { die("unknown option \(x)") }
+            files.append(URL(fileURLWithPath: x))
+        }
+    }
+    let ins = files.filter { isAudioInput($0) && FileManager.default.fileExists(atPath: $0.path) }
+    for f in files where !ins.contains(f) { warn("skip: \(f.lastPathComponent): not a supported audio or video file") }
+    if ins.isEmpty { die("no supported audio files found") }
+    var failed = 0
+    for f in ins {
+        let r = AudioEngine().encode(f, options: ao)
+        switch r.kind {
+        case .done(let b, let af):
+            let pct = b > 0 ? Int((1 - Double(af) / Double(b)) * 100) : 0
+            print("ok    \(f.lastPathComponent)  \(formatBytes(b)) → \(formatBytes(af))  (-\(pct)%)  \(r.info)")
+            if let o = r.output { print("      → \(o.path)") }
+        case .notSmaller(let b, let af):
+            print("kept  \(f.lastPathComponent)  \(formatBytes(b))  (result \(formatBytes(af)) was not smaller; nothing written)  \(r.info)")
+        case .failed(let m): failed += 1; print("FAIL  \(f.lastPathComponent)  \(m)")
+        case .cancelled: failed += 1; print("CANCELLED  \(f.lastPathComponent)")
         }
     }
     exit(failed > 0 ? 1 : 0)
